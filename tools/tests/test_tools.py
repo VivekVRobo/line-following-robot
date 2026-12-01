@@ -9,6 +9,7 @@ import analyze_telemetry
 import calibrate_sensors
 import regression_suite
 import robustness_sweep
+import simulate
 
 
 class ToolTests(unittest.TestCase):
