@@ -33,7 +33,8 @@ def metrics(rows,max_pwm=220):
             recovery_streak=0
         previous_mode=mode
     sample_dt=(rows[1]['ms']-rows[0]['ms'])/1000 if len(rows)>1 else 0.
-    return {'samples':len(rows),'duration_s':round(duration,3),'tracking_ratio':round(len(tracking)/len(rows),4) if rows else 0.,'recovery_ratio':round(1-len(tracking)/len(rows),4) if rows else 0.,'recovery_episodes':recovery_episodes,'max_recovery_duration_s':round(max_recovery_streak*sample_dt,3),'mean_abs_error':round(sum(errors)/len(errors),2) if errors else 0.,'rms_error':round(math.sqrt(sum(e*e for e in errors)/len(errors)),2) if errors else 0.,'p95_abs_error':round(percentile(errors,.95),2),'mean_confidence':round(sum(r['confidence'] for r in tracking)/len(tracking),3) if tracking else 0.,'motor_saturation_ratio':round(len(sat)/len(rows),4) if rows else 0.}
+    max_recovery_duration=max(0, max_recovery_streak-1)*sample_dt
+    return {'samples':len(rows),'duration_s':round(duration,3),'tracking_ratio':round(len(tracking)/len(rows),4) if rows else 0.,'recovery_ratio':round(1-len(tracking)/len(rows),4) if rows else 0.,'recovery_episodes':recovery_episodes,'max_recovery_duration_s':round(max_recovery_duration,3),'mean_abs_error':round(sum(errors)/len(errors),2) if errors else 0.,'rms_error':round(math.sqrt(sum(e*e for e in errors)/len(errors)),2) if errors else 0.,'p95_abs_error':round(percentile(errors,.95),2),'mean_confidence':round(sum(r['confidence'] for r in tracking)/len(tracking),3) if tracking else 0.,'motor_saturation_ratio':round(len(sat)/len(rows),4) if rows else 0.}
 def main():
     p=argparse.ArgumentParser(description=__doc__);p.add_argument('log',type=Path);p.add_argument('--markdown',action='store_true');a=p.parse_args();m=metrics(load(a.log))
     if a.markdown:
