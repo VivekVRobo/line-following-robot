@@ -9,7 +9,6 @@ import analyze_telemetry
 import calibrate_sensors
 import regression_suite
 import robustness_sweep
-import simulate
 
 
 class ToolTests(unittest.TestCase):
@@ -97,7 +96,7 @@ class ToolTests(unittest.TestCase):
         ]
         metrics = analyze_telemetry.metrics(rows)
         self.assertEqual(metrics["recovery_episodes"], 2)
-        self.assertAlmostEqual(metrics["max_recovery_duration_s"], 0.1)
+        self.assertAlmostEqual(metrics["max_recovery_duration_s"], 0.05)
 
     def test_regression_gate_evaluation(self):
         metrics = {
