@@ -13,6 +13,12 @@ import simulate
 
 
 class ToolTests(unittest.TestCase):
+    def _temp_csv(self, content):
+        import tempfile
+        path = Path(tempfile.mkstemp(suffix=".csv")[1])
+        path.write_text(content)
+        self.addCleanup(path.unlink)
+        return path
     def test_simulator_is_deterministic(self):
         config = simulate.SimConfig(seconds=0.2, seed=123)
         self.assertEqual(simulate.simulate(config), simulate.simulate(config))
@@ -52,6 +58,16 @@ class ToolTests(unittest.TestCase):
         self.assertTrue(polarity)
         self.assertTrue(all(hi > lo for lo, hi in zip(low, high)))
         self.assertTrue(all(value > 600 for value in separation))
+
+    def test_calibration_rejects_missing_sensor_column(self):
+        path = Path(self._temp_csv("label,s0,s1,s2,s3\nfloor,100,100,100,100\n"))
+        with self.assertRaisesRegex(ValueError, "missing required columns: s4"):
+            calibrate_sensors.load(path)
+
+    def test_calibration_rejects_malformed_sensor_sample(self):
+        path = Path(self._temp_csv("label,s0,s1,s2,s3,s4\nfloor,100,100,not-an-int,100,100\n"))
+        with self.assertRaisesRegex(ValueError, "row 2: invalid integer sample for s2"):
+            calibrate_sensors.load(path)
 
     def test_telemetry_metrics(self):
         rows = [
