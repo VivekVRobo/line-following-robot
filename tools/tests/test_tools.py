@@ -15,8 +15,9 @@ import simulate
 class ToolTests(unittest.TestCase):
     def _temp_csv(self, content):
         import tempfile
-        path = Path(tempfile.mkstemp(suffix=".csv")[1])
-        path.write_text(content)
+        with tempfile.NamedTemporaryFile(mode="w", suffix=".csv", delete=False) as handle:
+            handle.write(content)
+            path = Path(handle.name)
         self.addCleanup(path.unlink)
         return path
     def test_simulator_is_deterministic(self):
