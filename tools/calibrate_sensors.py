@@ -4,6 +4,7 @@ from __future__ import annotations
 import argparse,csv
 from pathlib import Path
 SENSORS=[f's{i}' for i in range(5)]
+REQUIRED_COLUMNS=['label',*SENSORS]
 def percentile(values,q):
     values=sorted(values)
     if not values: raise ValueError('empty sample set')
@@ -12,10 +13,26 @@ def percentile(values,q):
 def load(path):
     g={'floor':{s:[] for s in SENSORS},'line':{s:[] for s in SENSORS}}
     with path.open(newline='') as f:
-        for row in csv.DictReader(f):
-            label=row['label'].strip().lower()
-            if label not in g: raise ValueError(f'unknown label: {label}')
-            for s in SENSORS:g[label][s].append(int(row[s]))
+        reader=csv.DictReader(f)
+        if reader.fieldnames is None:
+            raise ValueError('CSV is missing a header row')
+        missing=[column for column in REQUIRED_COLUMNS if column not in reader.fieldnames]
+        if missing:
+            raise ValueError(f'missing required columns: {", ".join(missing)}')
+        for row_number,row in enumerate(reader,start=2):
+            label=(row['label'] or '').strip().lower()
+            if label not in g: raise ValueError(f'row {row_number}: unknown label: {label}')
+            for s in SENSORS:
+                raw=row[s]
+                if raw is None or raw.strip()=='':
+                    raise ValueError(f'row {row_number}: empty sample for {s}')
+                try:
+                    value=int(raw)
+                except ValueError as exc:
+                    raise ValueError(f'row {row_number}: invalid integer sample for {s}: {raw!r}') from exc
+                if value < 0:
+                    raise ValueError(f'row {row_number}: negative sample for {s}: {value}')
+                g[label][s].append(value)
     if not all(g[label][s] for label in g for s in SENSORS): raise ValueError('need floor and line samples for every sensor')
     return g
 def derive(g):
